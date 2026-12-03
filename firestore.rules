@@ -1,0 +1,211 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStringArray(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.subscriptionTier in ['FREE', 'PREMIUM_MONTHLY', 'PREMIUM_ANNUAL'] &&
+             data.subscriptionActive is bool &&
+             data.reminderEnabled is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+             isValidStringArray(data.savedWomenIds, 30) &&
+             isValidStringArray(data.bookmarkedDevotionalIds, 60);
+    }
+
+    function isValidPrayerEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 3000 &&
+             data.category in ['PETITION', 'GRATITUDE', 'INTERCESSION', 'PRAISE'] &&
+             (!('scriptureRef' in data) || (data.scriptureRef is string && data.scriptureRef.size() <= 100)) &&
+             data.answered is bool &&
+             (!('answeredNote' in data) || (data.answeredNote is string && data.answeredNote.size() <= 1000));
+    }
+
+    function isValidCommunityPrayer(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.anonymousPost is bool &&
+             data.category in ['STRENGTH', 'FAMILY', 'HEALING', 'GUIDANCE', 'PRAISE'] &&
+             data.requestText is string && data.requestText.size() >= 5 && data.requestText.size() <= 1000 &&
+             data.visibility == 'PUBLIC' &&
+             data.prayerCount is int && data.prayerCount >= 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'subscriptionTier', 'subscriptionActive',
+                         'reminderEnabled', 'reminderHour', 'reminderMinute',
+                         'savedWomenIds', 'bookmarkedDevotionalIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'subscriptionTier', 'subscriptionActive',
+                         'reminderEnabled', 'reminderHour', 'reminderMinute',
+                         'savedWomenIds', 'bookmarkedDevotionalIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'subscriptionTier', 'subscriptionActive',
+                         'reminderEnabled', 'reminderHour', 'reminderMinute',
+                         'savedWomenIds', 'bookmarkedDevotionalIds', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /prayers/{prayerId} {
+        allow get: if isSignedIn() && isValidId(prayerId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(prayerId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'content', 'category', 'answered', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'content', 'category', 'scriptureRef',
+                           'answered', 'answeredNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidPrayerEntry(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(prayerId) &&
+                         request.auth.uid == userId &&
+                         isValidPrayerEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'content', 'category', 'scriptureRef',
+                           'answered', 'answeredNote', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(prayerId) && request.auth.uid == userId;
+      }
+
+      match /prayed_prayers/{prayerId} {
+        allow get: if isSignedIn() && isValidId(prayerId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(prayerId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().prayerId == prayerId &&
+                         incoming().keys().hasAll(['userId', 'prayerId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'prayerId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow delete: if isSignedIn() && isValidId(prayerId) && request.auth.uid == userId;
+      }
+    }
+
+    match /community_prayers/{prayerId} {
+      allow get: if isSignedIn() && isValidId(prayerId) && existing().visibility == 'PUBLIC';
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(prayerId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().prayerCount == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'anonymousPost', 'category',
+                         'requestText', 'visibility', 'prayerCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'anonymousPost', 'category',
+                         'requestText', 'visibility', 'prayerCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidCommunityPrayer(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(prayerId) &&
+                       isValidCommunityPrayer(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (
+                           existing().authorId == request.auth.uid &&
+                           incoming().prayerCount == existing().prayerCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'authorName', 'anonymousPost', 'category', 'requestText', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           incoming().prayerCount == existing().prayerCount + 1 &&
+                           !exists(/databases/$(database)/documents/community_prayers/$(prayerId)/supporters/$(request.auth.uid)) &&
+                           existsAfter(/databases/$(database)/documents/community_prayers/$(prayerId)/supporters/$(request.auth.uid)) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'prayerCount', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(prayerId) && existing().authorId == request.auth.uid;
+
+      match /supporters/{supporterId} {
+        allow get: if isSignedIn() && isValidId(prayerId) && isValidId(supporterId) && request.auth.uid == supporterId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(prayerId) &&
+                         isValidId(supporterId) &&
+                         request.auth.uid == supporterId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         exists(/databases/$(database)/documents/community_prayers/$(prayerId));
+      }
+    }
+  }
+}

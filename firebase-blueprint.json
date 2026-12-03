@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User devotional profile, morning reminder schedule, saved bookmarks, and sanctuary membership tier.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the devotional greeting."
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": ["FREE", "PREMIUM_MONTHLY", "PREMIUM_ANNUAL"],
+          "description": "Membership subscription tier."
+        },
+        "subscriptionActive": {
+          "type": "boolean",
+          "description": "Whether premium sanctuary membership is active."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether daily morning devotional notifications are enabled."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Morning reminder hour (0-23)."
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Morning reminder minute (0-59)."
+        },
+        "savedWomenIds": {
+          "type": "array",
+          "description": "IDs of bookmarked Women of the Bible profiles."
+        },
+        "bookmarkedDevotionalIds": {
+          "type": "array",
+          "description": "IDs of bookmarked daily scripture reflections."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "subscriptionTier",
+        "subscriptionActive",
+        "reminderEnabled",
+        "reminderHour",
+        "reminderMinute",
+        "savedWomenIds",
+        "bookmarkedDevotionalIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrayerEntry": {
+      "title": "PrayerEntry",
+      "description": "Personal prayer journal entry belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short prayer heading."
+        },
+        "content": {
+          "type": "string",
+          "description": "Full prayer or gratitude reflection."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PETITION", "GRATITUDE", "INTERCESSION", "PRAISE"],
+          "description": "Prayer journal category."
+        },
+        "scriptureRef": {
+          "type": "string",
+          "description": "Optional linked Bible verse reference."
+        },
+        "answered": {
+          "type": "boolean",
+          "description": "Whether the prayer has been marked as answered."
+        },
+        "answeredNote": {
+          "type": "string",
+          "description": "Optional testimony note when prayer is answered."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "content",
+        "category",
+        "answered",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPrayer": {
+      "title": "CommunityPrayer",
+      "description": "Public community prayer board request shared with fellow sisters.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Author UID matching request.auth.uid."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name or 'A Sister in Christ' when anonymous."
+        },
+        "anonymousPost": {
+          "type": "boolean",
+          "description": "Whether the request is posted anonymously."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["STRENGTH", "FAMILY", "HEALING", "GUIDANCE", "PRAISE"],
+          "description": "Community prayer category."
+        },
+        "requestText": {
+          "type": "string",
+          "description": "Prayer request body."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Visibility scope for aligned list queries."
+        },
+        "prayerCount": {
+          "type": "integer",
+          "description": "Count of sisters praying for this request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "anonymousPost",
+        "category",
+        "requestText",
+        "visibility",
+        "prayerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrayerSupporter": {
+      "title": "PrayerSupporter",
+      "description": "Atomic marker recording that a user prayed for a community request.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Supporter UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "PrayedPrayerMarker": {
+      "title": "PrayedPrayerMarker",
+      "description": "Per-user marker for community prayer IDs the user has prayed for.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "prayerId": {
+          "type": "string",
+          "description": "Community prayer document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "prayerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user devotional profile, preferences, and subscription state."
+    },
+    "/users/{userId}/prayers/{prayerId}": {
+      "schema": { "$ref": "#/entities/PrayerEntry" },
+      "description": "Private personal prayer journal entries for a user."
+    },
+    "/users/{userId}/prayed_prayers/{prayerId}": {
+      "schema": { "$ref": "#/entities/PrayedPrayerMarker" },
+      "description": "Tracks which community prayers the user has prayed for."
+    },
+    "/community_prayers/{prayerId}": {
+      "schema": { "$ref": "#/entities/CommunityPrayer" },
+      "description": "Shared community prayer board requests."
+    },
+    "/community_prayers/{prayerId}/supporters/{supporterId}": {
+      "schema": { "$ref": "#/entities/PrayerSupporter" },
+      "description": "Deduplication record ensuring one prayer count increment per user."
+    }
+  }
+}

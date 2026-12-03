@@ -1,0 +1,6 @@
+{
+  "name": "Selah",
+  "description": "A women's Bible devotional app with daily scripture reflections, prayer journaling, Women of the Bible stories, morning reminders, and a community prayer board.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
