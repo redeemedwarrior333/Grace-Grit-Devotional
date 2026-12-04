@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,13 +26,18 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.OfflinePin
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,6 +154,79 @@ fun onGoogleSignInClicked(
             Log.e("Auth", "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Sign in failed. Please try again.")
         }
+    }
+}
+
+fun signInWithEmail(
+    email: String,
+    password: String,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit,
+    scope: CoroutineScope
+) {
+    scope.launch {
+        try {
+            Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
+            onAuthSuccess()
+        } catch (e: Exception) {
+            Log.e("Auth", "Email sign-in failed", e)
+            onAuthError(friendlyAuthMessage(e))
+        }
+    }
+}
+
+fun createAccountWithEmail(
+    email: String,
+    password: String,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit,
+    scope: CoroutineScope
+) {
+    scope.launch {
+        try {
+            Firebase.auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            onAuthSuccess()
+        } catch (e: Exception) {
+            Log.e("Auth", "Email account creation failed", e)
+            onAuthError(friendlyAuthMessage(e))
+        }
+    }
+}
+
+fun signInAsGuest(
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit,
+    scope: CoroutineScope
+) {
+    scope.launch {
+        try {
+            Firebase.auth.signInAnonymously().await()
+            onAuthSuccess()
+        } catch (e: Exception) {
+            Log.e("Auth", "Guest sign-in failed", e)
+            onAuthError(friendlyAuthMessage(e))
+        }
+    }
+}
+
+fun friendlyAuthMessage(e: Exception): String {
+    val msg = e.localizedMessage ?: "Sign in failed. Please try again."
+    return when {
+        msg.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true) ||
+            msg.contains("given identifier is invalid", ignoreCase = true) ->
+            "Email sign-in is not enabled for this app yet. Enable Email/Password in the Firebase console."
+        msg.contains("INVALID_LOGIN_CREDENTIALS", ignoreCase = true) ||
+            msg.contains("password is invalid", ignoreCase = true) ->
+            "Incorrect email or password. Try again or create a new account."
+        msg.contains("EMAIL_EXISTS", ignoreCase = true) ->
+            "An account with this email already exists. Sign in instead."
+        msg.contains("WEAK_PASSWORD", ignoreCase = true) ->
+            "Password must be at least 6 characters."
+        msg.contains("NETWORK", ignoreCase = true) ->
+            "No internet connection. Please try again."
+        msg.contains("OPERATION_NOT_ALLOWED", ignoreCase = true) ->
+            "This sign-in method is not enabled yet. Enable it in the Firebase console."
+        else -> msg
     }
 }
 
@@ -379,6 +458,172 @@ fun AuthScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Email / Password section
+            var showEmailForm by remember { mutableStateOf(false) }
+            var isCreateMode by remember { mutableStateOf(false) }
+            var email by remember { mutableStateOf("") }
+            var password by remember { mutableStateOf("") }
+
+            if (!showEmailForm) {
+                OutlinedButton(
+                    onClick = {
+                        errorMessage = null
+                        showEmailForm = true
+                    },
+                    enabled = !isSigningIn && !isCheckingAutoSignIn,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    Text(
+                        text = "Continue with Email",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        errorMessage = null
+                        isSigningIn = true
+                        signInAsGuest(
+                            onAuthSuccess = {
+                                isSigningIn = false
+                                onAuthSuccess()
+                            },
+                            onAuthError = { msg ->
+                                isSigningIn = false
+                                errorMessage = msg
+                            },
+                            scope = scope
+                        )
+                    },
+                    enabled = !isSigningIn && !isCheckingAutoSignIn,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    Text(
+                        text = "Continue as Guest",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            } else {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Button(
+                    onClick = {
+                        errorMessage = null
+                        if (email.isBlank() || password.isBlank()) {
+                            errorMessage = "Please enter your email and password."
+                            return@Button
+                        }
+                        isSigningIn = true
+                        if (isCreateMode) {
+                            createAccountWithEmail(
+                                email = email,
+                                password = password,
+                                onAuthSuccess = {
+                                    isSigningIn = false
+                                    onAuthSuccess()
+                                },
+                                onAuthError = { msg ->
+                                    isSigningIn = false
+                                    errorMessage = msg
+                                },
+                                scope = scope
+                            )
+                        } else {
+                            signInWithEmail(
+                                email = email,
+                                password = password,
+                                onAuthSuccess = {
+                                    isSigningIn = false
+                                    onAuthSuccess()
+                                },
+                                onAuthError = { msg ->
+                                    isSigningIn = false
+                                    errorMessage = msg
+                                },
+                                scope = scope
+                            )
+                        }
+                    },
+                    enabled = !isSigningIn && !isCheckingAutoSignIn,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    if (isSigningIn) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = if (isCreateMode) "Create Account" else "Sign in with Email",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (isCreateMode) "Already have an account? Sign in" else "New here? Create an account",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { isCreateMode = !isCreateMode }
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Back",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showEmailForm = false
+                            errorMessage = null
+                        }
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
