@@ -170,6 +170,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "8322008385-acm294rim6fnubi6q44i321lgl3q0tt4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.selahdevotional.rvkmxp",
+            "certificate_hash": "0109aace90ab8bb26fd95f0c31e439da7c5aa78b"
+          }
+        },
+        {
           "client_id": "8322008385-mkkn6h8a4e5j0p0rtd2tinr0b8d8s9g2.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -212,6 +220,14 @@
           "android_info": {
             "package_name": "com.aistudio.streamwarrior.rwkxmq",
             "certificate_hash": "ca26de2548e50c52cc6e3006bee02fa45942d42a"
+          }
+        },
+        {
+          "client_id": "8322008385-uv2qrlql5id97gukshgki4re89apm2nd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.streamwarrior.rwkxmq",
+            "certificate_hash": "22e50a034d70c5757a04d1d4e8bc0724b76ec3e2"
           }
         },
         {
@@ -286,6 +302,14 @@
           "android_info": {
             "package_name": "com.aistudio.warriorhealing.rwqkmx",
             "certificate_hash": "5cc5bfc643a49188a18f48c576c8340c73d133e2"
+          }
+        },
+        {
+          "client_id": "8322008385-lb46m7ub0reu424c5skt0f6o8spu82g9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.warriorhealing.rwqkmx",
+            "certificate_hash": "387c1b4fe8312f99f2bc5ed2effea6683748d149"
           }
         },
         {
